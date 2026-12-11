@@ -48,100 +48,46 @@ plot_phenology <- function(plot, style = "all", labels = TRUE) {
   size.pts <- 1.0
   size.line <- 0.75
 
-  if (labels == TRUE) {
-    all_label <- ggplot2::labs(
-      x = x_lab, y = y_lab,
+  lab <- if (labels) {
+    ggplot2::labs(
+      x = "Date",
+      y = "Mean daily temperature",
+      color = NULL,
       title = paste(dat$days_to_develop, "days to develop"),
-      subtitle = stringr::str_wrap(
-        stringr::str_glue(
-          "Fish spawned: {dat$dev_period$start}; fish developed: {dat$dev_period$stop}",
-          "<br><span style='color:{cols[1]}'>Temperature</span>;
-          <span style='color:{cols[2]}'>Cumulative EF value</span>;
-          <span style='color:{cols[3]}'>Daily EF value (x100)</span>"
-        ),
-        width = 30
-      )
+      subtitle = paste0("Spawned: ", dat$dev_period$start, "; developed: ", dat$dev_period$stop)
     )
+  } else {
+    ggplot2::labs(x = "Date", y = "Mean daily temperature", color = NULL)
+  }
 
-    ef_cumsum_label <- ggplot2::labs(
-      x = x_lab, y = y_lab,
-      title = paste(dat$days_to_develop, "days to develop"),
-      subtitle = stringr::str_wrap(
-        stringr::str_glue(
-          "Fish spawned: {dat$dev_period$start}; fish developed: {dat$dev_period$stop}",
-          "<br><span style='color:{cols[1]}'>Temperature</span>;
-          <span style='color:{cols[2]}'>Cumulative EF value</span>"
-        ),
-        width = 30
-      )
-    )
+  style <- match.arg(style, c("all", "ef_cumsum", "ef_daily")) # also fixes the "object 'p' not found" error
+  et <- dat$ef_table
+  sc <- max(et$temperature, na.rm = TRUE)
+  series <- list(
+    Temperature = et$temperature,
+    `Cumulative EF value` = et$ef_cumsum * sc,
+    `Daily EF value (x100)` = et$ef_vals * 100
+  )
+  keep <- switch(style,
+    all = 1:3,
+    ef_cumsum = 1:2,
+    ef_daily = c(1, 3)
+  )
+  long <- dplyr::bind_rows(lapply(names(series)[keep], \(n)
+  tibble::tibble(dates = et$dates, value = series[[n]], series = n)))
+  long$series <- factor(long$series, levels = names(series)[keep])
 
-    ef_daily_label <- ggplot2::labs(
-      x = x_lab, y = y_lab,
-      title = paste(dat$days_to_develop, "days to develop"),
-      subtitle = stringr::str_wrap(
-        stringr::str_glue(
-          "Fish spawned: {dat$dev_period$start}; fish developed: {dat$dev_period$stop}",
-          "<br><span style='color:{cols[1]}'>Temperature</span>;
-          <span style='color:{cols[3]}'>Daily EF value (x100)</span>"
-        ),
-        width = 30
-      )
+  p <- ggplot2::ggplot(long, ggplot2::aes(.data$dates, .data$value, color = .data$series)) +
+    ggplot2::geom_line(linewidth = 0.75) +
+    ggplot2::geom_point(size = 1) +
+    ggplot2::scale_color_manual(values = stats::setNames(cols[keep], names(series)[keep])) +
+    lab +
+    ggplot2::theme_classic() +
+    ggplot2::theme(legend.position = "top")
+  if (style != "ef_daily") {
+    p <- p + ggplot2::scale_y_continuous(
+      sec.axis = ggplot2::sec_axis(~ . / sc, name = "Cumulative EF Value")
     )
   }
-
-  if (labels == FALSE) {
-    all_label <- ggplot2::labs(x = x_lab, y = y_lab)
-    ef_cumsum_label <- ggplot2::labs(x = x_lab, y = y_lab)
-    ef_daily_label <- ggplot2::labs(x = x_lab, y = y_lab)
-  }
-
-  sec_axis_scalar <- max(dat$ef_table$temperature, na.rm = TRUE)
-  if (style == "all") {
-    p <- dat$ef_table |>
-      ggplot2::ggplot(ggplot2::aes(x = .data$dates, y = .data$temperature)) +
-      ggplot2::geom_line(color = cols[1], linewidth = size.line) +
-      ggplot2::geom_point(color = cols[1], size = size.pts) +
-      ggplot2::geom_line(ggplot2::aes(y = .data$ef_cumsum * max(.data$temperature)), color = cols[2], linewidth = size.line) +
-      ggplot2::geom_point(ggplot2::aes(y = .data$ef_cumsum * max(.data$temperature)), color = cols[2], size = size.pts) +
-      ggplot2::geom_line(ggplot2::aes(y = .data$ef_vals * 100), color = cols[3], linewidth = size.line) +
-      ggplot2::geom_point(ggplot2::aes(y = .data$ef_vals * 100), color = cols[3], size = size.pts) +
-      all_label +
-      ggplot2::theme_classic() +
-      ggplot2::theme(plot.subtitle = ggtext::element_markdown()) +
-      ggplot2::scale_y_continuous(
-        sec.axis = ggplot2::sec_axis(~. / sec_axis_scalar, name = "Cumulative EF Value")
-      )
-  }
-
-  if (style == "ef_cumsum") {
-    p <- dat$ef_table |>
-      ggplot2::ggplot(ggplot2::aes(x = .data$dates, y = .data$temperature)) +
-      ggplot2::geom_line(color = cols[1], linewidth = size.line) +
-      ggplot2::geom_point(color = cols[1], size = size.pts) +
-      ggplot2::geom_line(ggplot2::aes(y = .data$ef_cumsum * max(.data$temperature)), color = cols[2], linewidth = size.line) +
-      ggplot2::geom_point(ggplot2::aes(y = .data$ef_cumsum * max(.data$temperature)), color = cols[2], size = size.pts) +
-      ef_cumsum_label +
-      ggplot2::theme_classic() +
-      ggplot2::theme(plot.subtitle = ggtext::element_markdown()) +
-      ggplot2::scale_y_continuous(
-        sec.axis = ggplot2::sec_axis(~. / sec_axis_scalar, name = "Cumulative EF Value")
-      )
-  }
-
-  if (style == "ef_daily") {
-    p <- dat$ef_table |>
-      ggplot2::ggplot(ggplot2::aes(x = .data$dates, y = .data$temperature)) +
-      ggplot2::geom_line(color = cols[1], linewidth = size.line) +
-      ggplot2::geom_point(color = cols[1], size = size.pts) +
-      ggplot2::geom_line(ggplot2::aes(y = .data$ef_vals * 100), color = cols[3], linewidth = size.line) +
-      ggplot2::geom_point(ggplot2::aes(y = .data$ef_vals * 100), color = cols[3], size = size.pts) +
-      ef_daily_label +
-      ggplot2::theme_classic() +
-      ggplot2::theme(plot.subtitle = ggtext::element_markdown())
-      # ggplot2::scale_y_continuous(
-      #   sec.axis = ggplot2::sec_axis(~. / sec_axis_scalar, name = "Cumulative EF Value")
-      # )
-  }
-  return(p)
+  p
 }

@@ -24,6 +24,7 @@ Useful links:
 
 Authors:
 \itemize{
+  \item Bryan M. Maitland \email{bryan.maitland@usda.gov} (\href{https://orcid.org/0000-0002-4491-5064}{ORCID})
   \item Morgan M. Sparks \email{morgan.sparks@usda.gov} (\href{https://orcid.org/0000-0003-0787-2218}{ORCID}) [copyright holder]
 }
 

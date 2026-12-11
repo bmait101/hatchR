@@ -8,6 +8,8 @@ export(plot_phenology)
 export(predict_phenology)
 export(predict_spawn)
 export(summarize_temp)
-importFrom(lifecycle,deprecated)
-importFrom(rlang,.data)
+importFrom(rlang,
+  .data,
+  .env
+)
 importFrom(utils,globalVariables)
