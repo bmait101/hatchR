@@ -1,5 +1,18 @@
 # hatchR (development version)
 
+* Fixed `ggtext` and other dependency declarations (#71)
+* Fixed `model_tabel` lookup when `hatchR` not attached (#72)
+* `predict_phenology()` supports Beacham & Murray model 5 by passing spawn
+  day of year as `S` (#69).
+* `predict_phenology()` and `predict_spawn()` work with any date column name,
+  accept `Date` objects, and give clear errors for sub-daily data, dates
+  outside the data, and missing or misspelled models (#63).
+* `predict_spawn()` no longer crashes when spawning can't be predicted, and
+  errors when `develop.date` is outside the data.
+* `dev_period$stop` (`predict_phenology()`) and `dev_period$start`
+  (`predict_spawn()`) are `NA` when development isn't reached, and
+  `days_to_develop` is `NA` rather than `Inf`.
+
 # hatchR 1.0.1
 
 ## Minor updates
