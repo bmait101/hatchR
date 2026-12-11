@@ -55,10 +55,6 @@ sockeye_hatch <- predict_phenology(
   spawn.date = "1990-08-18",
   model = sockeye_hatch_mod
 )
-#> Warning: ! Fish developed, but negative temperature values resulted in NaNs after
-#>   development.
-#> ℹ Check date(s): 1991-08-12
-#> ℹ Fish spawn date was: 1990-08-18
 plot_phenology(sockeye_hatch)
 
 plot_phenology(sockeye_hatch, style = "ef_cumsum")

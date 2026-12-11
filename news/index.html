@@ -56,7 +56,17 @@
 
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="development version" id="hatchr-development-version">hatchR (development version)<a class="anchor" aria-label="anchor" href="#hatchr-development-version"></a></h2>
-</div>
+<ul><li>Fixed <code>ggtext</code> and other dependency declarations (<a href="https://github.com/bmait101/hatchR/issues/71" class="external-link">#71</a>)</li>
+<li>Fixed <code>model_tabel</code> lookup when <code>hatchR</code> not attached (<a href="https://github.com/bmait101/hatchR/issues/72" class="external-link">#72</a>)</li>
+<li>
+<code><a href="../reference/predict_phenology.html">predict_phenology()</a></code> supports Beacham &amp; Murray model 5 by passing spawn day of year as <code>S</code> (<a href="https://github.com/bmait101/hatchR/issues/69" class="external-link">#69</a>).</li>
+<li>
+<code><a href="../reference/predict_phenology.html">predict_phenology()</a></code> and <code><a href="../reference/predict_spawn.html">predict_spawn()</a></code> work with any date column name, accept <code>Date</code> objects, and give clear errors for sub-daily data, dates outside the data, and missing or misspelled models (<a href="https://github.com/bmait101/hatchR/issues/63" class="external-link">#63</a>).</li>
+<li>
+<code><a href="../reference/predict_spawn.html">predict_spawn()</a></code> no longer crashes when spawning can’t be predicted, and errors when <code>develop.date</code> is outside the data.</li>
+<li>
+<code>dev_period$stop</code> (<code><a href="../reference/predict_phenology.html">predict_phenology()</a></code>) and <code>dev_period$start</code> (<code><a href="../reference/predict_spawn.html">predict_spawn()</a></code>) are <code>NA</code> when development isn’t reached, and <code>days_to_develop</code> is <code>NA</code> rather than <code>Inf</code>.</li>
+</ul></div>
     <div class="section level2">
 <h2 class="pkg-version" data-toc-text="1.0.1" id="hatchr-101">hatchR 1.0.1<a class="anchor" aria-label="anchor" href="#hatchr-101"></a></h2><p class="text-muted">CRAN release: 2025-07-29</p>
 <div class="section level3">

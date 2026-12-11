@@ -12,53 +12,71 @@ predict_phenology(data, dates, temperature, spawn.date, model)
 
 - data:
 
-  Data frame with dates and temperature.
+  Data frame with one row per day, holding dates and mean daily
+  temperature. Use
+  [`summarize_temp()`](https://bmait101.github.io/hatchR/reference/summarize_temp.md)
+  first if you have sub-daily data.
 
 - dates:
 
-  Date of temperature measurements.
+  Column of dates for the temperature measurements. Must be of class
+  date or date-time.
 
 - temperature:
 
-  Temperature measurements.
+  Column of temperature measurements.
 
 - spawn.date:
 
-  Date of spawning, given as a character string (e.g., "1990-08-18").
-  Must be year-month-day in format shown.
+  Date of spawning, as a `Date` or as a character string in
+  year-month-day form (e.g., "1990-08-18"). It must be present in
+  `data`.
 
 - model:
 
-  A data.frame with a column named "expression" or a character vector
-  giving model specifications. Can be obtained using
+  A one-row data.frame with a column named "expression", or a character
+  string giving the model expression. Can be obtained using
   [`model_select()`](https://bmait101.github.io/hatchR/reference/model_select.md)
-  or using you own data to obtain a model expression (see `fit_model`).
+  or from your own data with
+  [`fit_model()`](https://bmait101.github.io/hatchR/reference/fit_model.md).
 
 ## Value
 
 A list with the following elements:
 
 - `days_to_develop`: A numeric vector of length 1; number of predicted
-  days to hatch or emerge.
+  days to hatch or emerge, or `NA` if the fish did not develop within
+  the data.
 
-- `ef_table`: An n x 4 tibble (n = number of days to hatch or emerge)
-  with the dates, temperature, effective values, and cumulative sum of
-  the effective values.
+- `dev_period`: A 1x2 data.frame with `start` (`spawn.date`) and `stop`
+  (the predicted hatch or emergence date, `NA` if the fish did not
+  develop).
 
-- `dev_period`: a 1x2 dataframe with the dates corresponding to when
-  your fish's parent spawned (input with
-  `predict_phenology(spawn.date = ...)`) and the date when the fish is
-  predicted to hatch or emerge.
+- `ef_table`: A tibble with the index, dates, temperature, effective
+  values, and cumulative sum of the effective values, from `spawn.date`
+  to development (or to the end of the data if the fish did not
+  develop).
 
-- `model_specs`: A data.frame with the model specifications.
+- `model_specs`: The model specification that was supplied.
+
+## Details
+
+Starting at `spawn.date`, daily effective values are summed forward in
+time until they reach 1. The day on which that happens is the predicted
+hatch or emergence date. `days_to_develop` counts both `spawn.date` and
+the development date as days of development.
+
+Models that depend on spawn timing (those using the variable `S`, such
+as model 5 of Beacham and Murray 1990) receive `S` as the day of the
+year of `spawn.date`.
 
 ## References
 
-Sparks, M.M., Falke, J.A., Quinn, T.A., Adkinson, M.D., Schindler, D.E.
-(2019). Influences of spawning timing, water temperature, and climatic
-warming on early life history phenology in western Alaska sockeye
-salmon. *Canadian Journal of Fisheries and Aquatic Sciences*, **76(1)**,
-123–135.
+Sparks, M.M., Falke, J.A., Quinn, T.A., Adkinson, M.D., Schindler, D.E.,
+Bartz, K., Young, D., Westley, P.A.H. (2019). Influences of spawning
+timing, water temperature,and climatic warming on early life history
+phenology in western Alaska sockeye salmon. *Canadian Journal of
+Fisheries and Aquatic Sciences*, **76(1)**, 123–135.
 
 ## Examples
 
@@ -80,8 +98,4 @@ sockeye_hatch <- predict_phenology(
   spawn.date = "1990-08-18",
   model = sockeye_hatch_mod
 )
-#> Warning: ! Fish developed, but negative temperature values resulted in NaNs after
-#>   development.
-#> ℹ Check date(s): 1991-08-12
-#> ℹ Fish spawn date was: 1990-08-18
 ```

@@ -478,7 +478,7 @@ mapped_results <- OUT |> purrr:::map_df("ef_table")
 mapped_results
 #> # A tibble: 3,621 × 5
 #>   index dates               temperature ef_vals ef_cumsum
-#>   <dbl> <dttm>                    <dbl>   <dbl>     <dbl>
+#>   <int> <dttm>                    <dbl>   <dbl>     <dbl>
 #> 1   275 2011-09-01 00:00:00        6.65  0.0148    0.0148
 #> 2   276 2011-09-02 00:00:00        6.45  0.0144    0.0292
 #> 3   277 2011-09-03 00:00:00        6.46  0.0144    0.0436
@@ -660,7 +660,7 @@ all_data <- crooked_predictions |>
 head(all_data)
 #> # A tibble: 6 × 5
 #>   index dates               temperature ef_vals ef_cumsum
-#>   <dbl> <dttm>                    <dbl>   <dbl>     <dbl>
+#>   <int> <dttm>                    <dbl>   <dbl>     <dbl>
 #> 1   275 2011-09-01 00:00:00        6.65  0.0148    0.0148
 #> 2   276 2011-09-02 00:00:00        6.45  0.0144    0.0292
 #> 3   277 2011-09-03 00:00:00        6.46  0.0144    0.0436

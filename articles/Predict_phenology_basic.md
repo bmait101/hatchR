@@ -177,10 +177,6 @@ WI_hatch <- predict_phenology(
   spawn.date = "1990-08-18",
   model = sockeye_hatch_mod
 )
-#> Warning: ! Fish developed, but negative temperature values resulted in NaNs after
-#>   development.
-#> ℹ Check date(s): 1991-08-12
-#> ℹ Fish spawn date was: 1990-08-18
 ```
 
 > Note the warning message that appears when you run this code for
@@ -212,10 +208,6 @@ WI_emerge <- predict_phenology(
   spawn.date = "1990-08-18",
   model = sockeye_emerge_mod # notice we're using emerge model expression here
 )
-#> Warning: ! Fish developed, but negative temperature values resulted in NaNs after
-#>   development.
-#> ℹ Check date(s): 1991-08-12
-#> ℹ Fish spawn date was: 1990-08-18
 
 WI_emerge$days_to_develop
 #> [1] 204

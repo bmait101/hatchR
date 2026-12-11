@@ -24,6 +24,9 @@ Useful links:
 
 Authors:
 
+- Bryan M. Maitland <bryan.maitland@usda.gov>
+  ([ORCID](https://orcid.org/0000-0002-4491-5064))
+
 - Morgan M. Sparks <morgan.sparks@usda.gov>
   ([ORCID](https://orcid.org/0000-0003-0787-2218)) \[copyright holder\]
 

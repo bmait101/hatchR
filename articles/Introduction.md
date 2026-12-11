@@ -118,7 +118,7 @@ to get the current date or date-time:
 today()
 #> [1] "2026-12-11"
 now()
-#> [1] "2026-12-11 18:43:54 UTC"
+#> [1] "2026-12-11 23:23:25 UTC"
 ```
 
 In the context of **hatchR**, the ways you are likely to create a

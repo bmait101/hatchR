@@ -28,7 +28,7 @@ Sparks et al. (2019)
 
 Sparks, M.M., Falke, J.A., Quinn, T.A., Adkinson, M.D., Schindler, D.E.,
 Bartz, K., Young, D., Westley, P.A.H. (2019). Influences of spawning
-timing, water temperature, and climatic warming on early life history
+timing, water temperature,and climatic warming on early life history
 phenology in western Alaska sockeye salmon. *Canadian Journal of
 Fisheries and Aquatic Sciences*, **76(1)**, 123–135.
 

@@ -1,7 +1,7 @@
 # Predict spawning of fish
 
-Predict the spawning of fish using the backwards calculation of the
-effective value framework.
+Predict the spawning date of fish by walking the effective value
+framework backwards from a known development date (hatch or emergence).
 
 ## Usage
 
@@ -13,46 +13,62 @@ predict_spawn(data, dates, temperature, develop.date, model)
 
 - data:
 
-  Data frame with dates and temperature.
+  Data frame with one row per day, holding dates and mean daily
+  temperature. Use
+  [`summarize_temp()`](https://bmait101.github.io/hatchR/reference/summarize_temp.md)
+  first if you have sub-daily data.
 
 - dates:
 
-  Date of temperature measurements.
+  Column of dates for the temperature measurements. Must be of class
+  date or date-time.
 
 - temperature:
 
-  Temperature measurements.
+  Column of temperature measurements.
 
 - develop.date:
 
-  Date of development (e.g., hatch or emergence), given as a character
-  string (e.g., "1990-08-18"). Must be year-month-day in format shown.
+  Date of development (hatch or emergence), as a `Date` or as a
+  character string in year-month-day form (e.g., "2015-03-21"). It must
+  be present in `data`.
 
 - model:
 
-  A data.frame with a column named "expression" or a character vector
-  giving model specifications. Can be obtained using
+  A one-row data.frame with a column named "expression", or a character
+  string giving the model expression. Can be obtained using
   [`model_select()`](https://bmait101.github.io/hatchR/reference/model_select.md)
-  or using you own data to obtain a model expression (see `fit_model`).
+  or from your own data with
+  [`fit_model()`](https://bmait101.github.io/hatchR/reference/fit_model.md).
 
 ## Value
 
 A list with the following elements:
 
-- `days_to_develop`: A numeric vector of length 1; number of predicted
-  days to hatch or emerge.
+- `days_to_develop`: A numeric vector of length 1; number of days
+  between the predicted spawn date and `develop.date`, or `NA` if there
+  is not enough data before `develop.date`.
 
-- `ef_table`: An n x 4 tibble (n = number of days to hatch or emerge)
-  with the dates, temperature, effective values, and cumulative sum of
-  the effective values. Presented in descending order from devlop.date
+- `dev_period`: A 1x2 data.frame with `start` (the predicted spawn date,
+  `NA` if it could not be predicted) and `stop` (`develop.date`).
+
+- `ef_table`: A tibble with the index, dates, temperature, effective
+  values, and the remaining effective value (1 minus the backwards
+  cumulative sum), in descending date order from `develop.date`
   backward.
 
-- `dev_period`: a 1x2 dataframe with the dates corresponding to when
-  your fish's parent spawned (input with
-  `predict_phenology(spawn.date = ...)`) and the date when the fish is
-  predicted to hatch or emerge.
+- `model_specs`: The model specification that was supplied.
 
-- `model_specs`: A data.frame with the model specifications.
+## Details
+
+Starting at `develop.date`, daily effective values are summed backwards
+in time until they reach 1. The day on which that happens is the
+predicted spawn date. `days_to_develop` counts both the spawn date and
+`develop.date` as days of development.
+
+Models that depend on spawn timing (those using the variable `S`, such
+as model 5 of Beacham and Murray 1990) cannot be used, because spawn
+timing is the unknown being estimated.
 
 ## References
 
@@ -90,7 +106,7 @@ predict_spawn(data = crooked_river,
 #> $ef_table
 #> # A tibble: 188 × 5
 #>    index dates               temperature ef_vals ef_cumsum
-#>    <dbl> <dttm>                    <dbl>   <dbl>     <dbl>
+#>    <int> <dttm>                    <dbl>   <dbl>     <dbl>
 #>  1  1572 2015-03-21 00:00:00        2.25 0.00496     0.995
 #>  2  1571 2015-03-20 00:00:00        1.97 0.00479     0.990
 #>  3  1570 2015-03-19 00:00:00        1.78 0.00467     0.986
