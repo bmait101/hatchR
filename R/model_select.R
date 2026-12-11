@@ -30,16 +30,19 @@
 #' )
 #' # print
 #' sockeye_hatch_mod
-model_select <- function(author,
-                         species,
-                         model_id,
-                         development_type = "hatch") {
-  mod <- model_table |>
+model_select <- function(author, species, model_id, development_type = "hatch") {
+  mod <- hatchR::model_table |>
     dplyr::filter(
-      author == {{ author }} &
-        species == {{ species }} &
-        model_id == {{ model_id }} &
-        development_type == {{ development_type }}
+      .data$author == .env$author,
+      .data$species == .env$species,
+      .data$model_id == as.character(.env$model_id),
+      .data$development_type == .env$development_type
     )
+  if (nrow(mod) != 1) {
+    cli::cli_abort(c(
+      "Found {nrow(mod)} models matching those arguments; expected exactly 1.",
+      "i" = "See {.code hatchR::model_table} for valid combinations."
+    ))
+  }
   mod
 }

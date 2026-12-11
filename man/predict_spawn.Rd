@@ -7,37 +7,49 @@
 predict_spawn(data, dates, temperature, develop.date, model)
 }
 \arguments{
-\item{data}{Data frame with dates and temperature.}
+\item{data}{Data frame with one row per day, holding dates and mean daily
+temperature. Use \code{\link[=summarize_temp]{summarize_temp()}} first if you have sub-daily data.}
 
-\item{dates}{Date of temperature measurements.}
+\item{dates}{Column of dates for the temperature measurements. Must be of
+class date or date-time.}
 
-\item{temperature}{Temperature measurements.}
+\item{temperature}{Column of temperature measurements.}
 
-\item{develop.date}{Date of development (e.g., hatch or emergence), given as
-a character string (e.g., "1990-08-18"). Must be year-month-day in format
-shown.}
+\item{develop.date}{Date of development (hatch or emergence), as a \code{Date}
+or as a character string in year-month-day form (e.g., "2015-03-21"). It
+must be present in \code{data}.}
 
-\item{model}{A data.frame with a column named "expression" or a character vector
-giving model specifications. Can be obtained using \code{model_select()}
-or using you own data to obtain a model expression (see \code{fit_model}).}
+\item{model}{A one-row data.frame with a column named "expression", or a
+character string giving the model expression. Can be obtained using
+\code{\link[=model_select]{model_select()}} or from your own data with \code{\link[=fit_model]{fit_model()}}.}
 }
 \value{
 A list with the following elements:
 \itemize{
-\item \code{days_to_develop}: A numeric vector of length 1; number of predicted
-days to hatch or emerge.
-\item \code{ef_table}: An n x 4 tibble (n = number of days to hatch or emerge) with
-the dates, temperature, effective values, and cumulative sum of the
-effective values. Presented in descending order from devlop.date backward.
-\item \code{dev_period}: a 1x2 dataframe with the dates corresponding to when your
-fish's parent spawned (input with \code{predict_phenology(spawn.date = ...)})
-and the date when the fish is predicted to hatch or emerge.
-\item \code{model_specs}: A data.frame with the model specifications.
+\item \code{days_to_develop}: A numeric vector of length 1; number of days between
+the predicted spawn date and \code{develop.date}, or \code{NA} if there is not
+enough data before \code{develop.date}.
+\item \code{dev_period}: A 1x2 data.frame with \code{start} (the predicted spawn date,
+\code{NA} if it could not be predicted) and \code{stop} (\code{develop.date}).
+\item \code{ef_table}: A tibble with the index, dates, temperature, effective values,
+and the remaining effective value (1 minus the backwards cumulative sum),
+in descending date order from \code{develop.date} backward.
+\item \code{model_specs}: The model specification that was supplied.
 }
 }
 \description{
-Predict the spawning of fish using the backwards calculation of the
-effective value framework.
+Predict the spawning date of fish by walking the effective value framework
+backwards from a known development date (hatch or emergence).
+}
+\details{
+Starting at \code{develop.date}, daily effective values are summed backwards in
+time until they reach 1. The day on which that happens is the predicted
+spawn date. \code{days_to_develop} counts both the spawn date and
+\code{develop.date} as days of development.
+
+Models that depend on spawn timing (those using the variable \code{S}, such as
+model 5 of Beacham and Murray 1990) cannot be used, because spawn timing is
+the unknown being estimated.
 }
 \examples{
 library(hatchR)

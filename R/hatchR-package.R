@@ -1,11 +1,10 @@
 #' @keywords internal
 "_PACKAGE"
 
-utils::globalVariables(c("model_table", "woody_island"))
+utils::globalVariables(character())
 
 ## usethis namespace: start
-#' @importFrom lifecycle deprecated
-#' @importFrom rlang .data
+#' @importFrom rlang .data .env
 #' @importFrom utils globalVariables
 ## usethis namespace: end
 NULL
