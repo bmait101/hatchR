@@ -4,7 +4,7 @@ test_that("predict phenology works", {
     species = "sockeye", model_id = 2,
     development_type = "hatch"
   )
-  expect_warning(predict_phenology(
+  expect_no_warning(predict_phenology(
     data = woody_island, dates = date,
     temperature = temp_c, spawn.date = "1990-08-18", model = m
   ))
@@ -32,9 +32,9 @@ test_that("errors work", {
   ))
   expect_error(predict_phenology(
     data = woody_island, dates = date, temperature = temp_c,
-    spawn.date = lubridate::ymd("1990-08-18"),
-    model = m
-  ))
+    spawn.date = "1980-08-18", model = m
+  ), "not in the data")
+
   expect_error(predict_phenology(
     data = woody_island, dates = date, temperature = temp_c,
     spawn.date = "1990-08-18",
@@ -45,4 +45,7 @@ test_that("errors work", {
     spawn.date = "1990-08-18",
     model = m |> dplyr::rename(func = expression)
   ))
+  expect_no_error(predict_phenology(
+    data = woody_island, dates = date, temperature = temp_c,
+    spawn.date = as.Date("1990-08-18"), model = m))
 })

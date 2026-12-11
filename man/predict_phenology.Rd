@@ -7,35 +7,48 @@
 predict_phenology(data, dates, temperature, spawn.date, model)
 }
 \arguments{
-\item{data}{Data frame with dates and temperature.}
+\item{data}{Data frame with one row per day, holding dates and mean daily
+temperature. Use \code{\link[=summarize_temp]{summarize_temp()}} first if you have sub-daily data.}
 
-\item{dates}{Date of temperature measurements.}
+\item{dates}{Column of dates for the temperature measurements. Must be of
+class date or date-time.}
 
-\item{temperature}{Temperature measurements.}
+\item{temperature}{Column of temperature measurements.}
 
-\item{spawn.date}{Date of spawning, given as a character string
-(e.g., "1990-08-18"). Must be year-month-day in format shown.}
+\item{spawn.date}{Date of spawning, as a \code{Date} or as a character string in
+year-month-day form (e.g., "1990-08-18"). It must be present in \code{data}.}
 
-\item{model}{A data.frame with a column named "expression" or a character vector
-giving model specifications. Can be obtained using \code{model_select()}
-or using you own data to obtain a model expression (see \code{fit_model}).}
+\item{model}{A one-row data.frame with a column named "expression", or a
+character string giving the model expression. Can be obtained using
+\code{\link[=model_select]{model_select()}} or from your own data with \code{\link[=fit_model]{fit_model()}}.}
 }
 \value{
 A list with the following elements:
 \itemize{
 \item \code{days_to_develop}: A numeric vector of length 1; number of predicted
-days to hatch or emerge.
-\item \code{ef_table}: An n x 4 tibble (n = number of days to hatch or emerge) with
-the dates, temperature, effective values, and cumulative sum of the
-effective values.
-\item \code{dev_period}: a 1x2 dataframe with the dates corresponding to when your
-fish's parent spawned (input with \code{predict_phenology(spawn.date = ...)})
-and the date when the fish is predicted to hatch or emerge.
-\item \code{model_specs}: A data.frame with the model specifications.
+days to hatch or emerge, or \code{NA} if the fish did not develop within the
+data.
+\item \code{dev_period}: A 1x2 data.frame with \code{start} (\code{spawn.date}) and \code{stop}
+(the predicted hatch or emergence date, \code{NA} if the fish did not
+develop).
+\item \code{ef_table}: A tibble with the index, dates, temperature, effective values,
+and cumulative sum of the effective values, from \code{spawn.date} to
+development (or to the end of the data if the fish did not develop).
+\item \code{model_specs}: The model specification that was supplied.
 }
 }
 \description{
 Predict the phenology of fish using the effective value framework.
+}
+\details{
+Starting at \code{spawn.date}, daily effective values are summed forward in time
+until they reach 1. The day on which that happens is the predicted hatch or
+emergence date. \code{days_to_develop} counts both \code{spawn.date} and the
+development date as days of development.
+
+Models that depend on spawn timing (those using the variable \code{S}, such as
+model 5 of Beacham and Murray 1990) receive \code{S} as the day of the year of
+\code{spawn.date}.
 }
 \examples{
 library(hatchR)
@@ -57,10 +70,10 @@ sockeye_hatch <- predict_phenology(
 )
 }
 \references{
-Sparks, M.M., Falke, J.A., Quinn, T.A., Adkinson, M.D.,
-Schindler, D.E. (2019). Influences of spawning timing, water temperature,
-and climatic warming on early life history phenology in western
-Alaska sockeye salmon.
+Sparks, M.M., Falke, J.A., Quinn, T.A., Adkinson, M.D., Schindler, D.E.,
+Bartz, K., Young, D., Westley, P.A.H. (2019). Influences of spawning
+timing, water temperature,and climatic warming on early life history
+phenology in western Alaska sockeye salmon.
 \emph{Canadian Journal of Fisheries and Aquatic Sciences},
 \bold{76(1)}, 123--135.
 }

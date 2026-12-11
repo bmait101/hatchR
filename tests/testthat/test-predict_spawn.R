@@ -3,10 +3,10 @@ test_that("predict spawn works", {
     author = "Beacham and Murray 1990", species = "sockeye",
     model_id = 2, development_type = "hatch"
   )
-  expect_warning(predict_phenology(
-    data = woody_island, dates = date,
-    temperature = temp_c, spawn.date = "1990-08-18", model = m
-  ))
+  expect_message(predict_spawn(
+    data = woody_island, dates = date, temperature = temp_c,
+    develop.date = "1990-10-01", model = m
+  ), "Not enough data")
   p <- suppressWarnings(predict_spawn(data = crooked_river,
                                       dates = date,
                                       temperature = temp_c,

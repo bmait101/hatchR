@@ -1,30 +1,42 @@
 #' Predict spawning of fish
 #'
 #' @description
-#' Predict the spawning of fish using the backwards calculation of the
-#' effective value framework.
+#' Predict the spawning date of fish by walking the effective value framework
+#' backwards from a known development date (hatch or emergence).
 #'
-#' @param data Data frame with dates and temperature.
-#' @param dates Date of temperature measurements.
-#' @param temperature Temperature measurements.
-#' @param develop.date Date of development (e.g., hatch or emergence), given as
-#' a character string (e.g., "1990-08-18"). Must be year-month-day in format
-#' shown.
-#' @param model A data.frame with a column named "expression" or a character vector
-#' giving model specifications. Can be obtained using `model_select()`
-#' or using you own data to obtain a model expression (see `fit_model`).
+#' @details
+#' Starting at `develop.date`, daily effective values are summed backwards in
+#' time until they reach 1. The day on which that happens is the predicted
+#' spawn date. `days_to_develop` counts both the spawn date and
+#' `develop.date` as days of development.
+#'
+#' Models that depend on spawn timing (those using the variable `S`, such as
+#' model 5 of Beacham and Murray 1990) cannot be used, because spawn timing is
+#' the unknown being estimated.
+#'
+#' @param data Data frame with one row per day, holding dates and mean daily
+#'   temperature. Use [summarize_temp()] first if you have sub-daily data.
+#' @param dates Column of dates for the temperature measurements. Must be of
+#'   class date or date-time.
+#' @param temperature Column of temperature measurements.
+#' @param develop.date Date of development (hatch or emergence), as a `Date`
+#'   or as a character string in year-month-day form (e.g., "2015-03-21"). It
+#'   must be present in `data`.
+#' @param model A one-row data.frame with a column named "expression", or a
+#'   character string giving the model expression. Can be obtained using
+#'   [model_select()] or from your own data with [fit_model()].
 #'
 #' @return
 #' A list with the following elements:
-#' * `days_to_develop`: A numeric vector of length 1; number of predicted
-#'    days to hatch or emerge.
-#' * `ef_table`: An n x 4 tibble (n = number of days to hatch or emerge) with
-#'    the dates, temperature, effective values, and cumulative sum of the
-#'    effective values. Presented in descending order from devlop.date backward.
-#' * `dev_period`: a 1x2 dataframe with the dates corresponding to when your
-#'    fish's parent spawned (input with `predict_phenology(spawn.date = ...)`)
-#'    and the date when the fish is predicted to hatch or emerge.
-#' * `model_specs`: A data.frame with the model specifications.
+#' * `days_to_develop`: A numeric vector of length 1; number of days between
+#'    the predicted spawn date and `develop.date`, or `NA` if there is not
+#'    enough data before `develop.date`.
+#' * `dev_period`: A 1x2 data.frame with `start` (the predicted spawn date,
+#'    `NA` if it could not be predicted) and `stop` (`develop.date`).
+#' * `ef_table`: A tibble with the index, dates, temperature, effective values,
+#'    and the remaining effective value (1 minus the backwards cumulative sum),
+#'    in descending date order from `develop.date` backward.
+#' * `model_specs`: The model specification that was supplied.
 #'
 #' @export
 #'
@@ -54,195 +66,81 @@
 
 
 predict_spawn <- function(data, dates, temperature, develop.date, model) {
-  # assign data and arrange data by dates
-  dat <- data |>
-    dplyr::arrange({{ dates }}) |>
-    tibble::rownames_to_column(var = "index") |>
-    dplyr::mutate(index = as.numeric(.data$index))
+  # 1. Validate inputs -------------------------------------------------------
+ mod.exp <- get_model_expression(model)
+ if ("S" %in% all.vars(parse(text = mod.exp)[[1]])) {
+   cli::cli_abort(c(
+     "This model depends on spawn timing (`S`), so it can't be used to back-calculate spawning.",
+     "i" = "Choose a model without `S`, e.g. Beacham and Murray 1990 model 2 or 4."
+   ))
+ }
+ d.d <- parse_target_date(develop.date, "develop.date")
 
-  ### for testing above
-  # dat <- data |>
-  #   dplyr::arrange(date) |>
-  #   tibble::rownames_to_column(var = "index") |>
-  #   dplyr::mutate(index = as.numeric(.data$index))
+ # one row per day, sorted, with columns: index, day, dates, temperature
+ dat <- prep_series(data, {{ dates }}, {{ temperature }})
 
-  # check if dates are a character vector
-  check_dates <- dat |> dplyr::pull({{ dates }})
-  if (is.character(check_dates) == TRUE) {
-    cli::cli_abort(c(
-      "`dates` must be a vector of class {.cls date} or {.cls dttm}, not a {.cls character} vector.",
-      "i" = "Use {.fn lubridate::ymd} to convert to {.cls date} or {.cls dttm} vector."
-    ))
-  }
+ end <- which(dat$day == d.d)
+ if (length(end) == 0) {
+   cli::cli_abort(
+     "{.arg develop.date} {d.d} is not in the data ({min(dat$day)} to {max(dat$day)})."
+   )
+ }
 
-  # check if develop.date is formatted as a date
-  if (lubridate::is.timepoint(develop.date) == TRUE ||
-      lubridate::is.Date(develop.date) == TRUE) {
-    cli::cli_abort(
-      "Your develop.date is formatted as a Date but needs to be formatted as a character string (e.g. '09-15-2000')"
-    )
-  }
+ # 2. Walk backwards from develop.date --------------------------------------
+ dat_develop <- dat[end:1, ] # develop.date first, then each earlier day
+ x <- dat_develop$temperature
 
-  # get spawn date
-  d.d <- lubridate::ymd(develop.date)
+ Ef.vals <- eval_ef(mod.exp, x)
+ Ef.cumsum <- 1 - cumsum(Ef.vals) # remaining effective value; spawn when <= 0
+ Ef.days <- suppressWarnings(min(which(Ef.cumsum <= 0))) # Inf if never reached
+ developed <- is.finite(Ef.days)
 
-  # subset data to spawning period (after spawn date)
- develop.index <- dat |>
-    dplyr::filter({{ dates }} <= d.d) |>
-    dplyr::pull("index")
-  dat_develop <- dat[develop.index, ]
-  dat_develop <- purrr::map_df(dat_develop, rev) # reverse order of dataframe to walk over it backwards
+ dat_out <- tibble::tibble(
+   index = dat_develop$index,
+   dates = dat_develop$dates,
+   temperature = x,
+   ef_vals = Ef.vals,
+   ef_cumsum = Ef.cumsum
+ )
 
-  ### for testing above
-  # develop.index <- dat |>
-  #   dplyr::filter(date <= d.d) |>
-  #   dplyr::pull("index")
-  # dat_develop <- dat[develop.index, ]
-  # dat_develop <- purrr::map_df(dat_develop, rev) # reverse order of dataframe to walk over it backwards
+ # 3. Build result -----------------------------------------------------------
+ window <- if (developed) seq_len(Ef.days) else seq_len(nrow(dat_out))
+ ef_table <- dat_out[window, ]
 
-  # model prep
-  # bring in model df and extract the expression
-  if (is.null(model)) {
-    cli::cli_abort("You must provide a model specification.")
-  } else if (is.data.frame(model) & !"expression" %in% colnames(model)) {
-    cli::cli_abort("Model object must have a column named 'expression'.")
-  } else if (is.data.frame(model) & "expression" %in% colnames(model)) {
-    mod.exp <- model |> dplyr::pull("expression")
-  } else if (is.character(model)) {
-    mod.exp <- model
-  } else {
-    cli::cli_abort("Model object must be a data.frame or character string.")
-  }
+ dev_period <- data.frame(
+   start = if (developed) min(ef_table$dates) else dat_develop$dates[NA_integer_],
+   stop = dat_develop$dates[1]
+ )
 
-  # Parse model expression to get effective value function
-  Ef <- parse(text = mod.exp)
+ result <- list(
+   days_to_develop = if (developed) Ef.days else NA_real_,
+   dev_period = dev_period,
+   ef_table = ef_table,
+   model_specs = model
+ )
 
-  # Vector of temps for Ef to evaluate
-  x <- dat_develop |> dplyr::pull({{ temperature }})
+ # 4. Warnings and messages --------------------------------------------------
+ na_dates <- ef_table$dates[is.na(ef_table$temperature)]
+ nan_dates <- ef_table$dates[is.nan(ef_table$ef_vals) & !is.na(ef_table$temperature)]
 
-  # Vector of effective values (will catch NaNs)
-  Ef.vals <- suppressWarnings(eval(Ef))
+ if (length(na_dates) > 0) {
+   cli::cli_warn(c(
+     "!" = "Missing temperatures before {.arg develop.date} stopped the backwards calculation.",
+     "i" = "Date(s): {as.character(na_dates)}"
+   ))
+ }
+ if (length(nan_dates) > 0) {
+   cli::cli_warn(c(
+     "!" = "Temperatures outside the model's valid range gave NaN effective values.",
+     "i" = "Date(s): {as.character(nan_dates)}"
+   ))
+ }
+ if (!developed && length(na_dates) == 0 && length(nan_dates) == 0) {
+   cli::cli_inform(c(
+     "!" = "Not enough data before {.arg develop.date} to back-calculate spawning.",
+     "i" = "Develop date {d.d}; data start {min(dat$day)}."
+   ))
+ }
 
-  # Vector of cumsum of effective values, multiplied by -1 and added 1
-  # for backwards cumsum to 0
-  Ef.cumsum <- suppressWarnings(cumsum(-eval(Ef)))+1
-
-  # Walk along temps and sum Ef to 1 and count how many days it takes
-  #     If fish doesn't hatch value returns Inf
-  Ef.days <- suppressWarnings(min(which(Ef.cumsum <= 0)))
-
-  # Table of outs
-  dat_out <- tibble::tibble(
-    index = dat_develop$index,
-    dates = dat_develop$date,
-    temperature = x,
-    ef_vals = Ef.vals,
-    ef_cumsum = Ef.cumsum
-  )
-
-  # Results ----------------------------------------
-
-  # Deal with NaN values from negative temperatures but with hatch/emergence
-  if (NaN %in% Ef.vals & Ef.days != Inf) {
-    # subset out data to period from spawn to hatch or emergence
-    dat_out_sub <- dat_out[1:(1 + (Ef.days - 1)), ]
-
-    # get development period
-    dev_period <- data.frame(matrix(NA, nrow = 1, ncol = 2))
-    colnames(dev_period) <- c("start", "stop")
-    dev_period$start <- min(dat_out_sub$dates)
-    dev_period$stop <- max(dat_out_sub$dates)
-    # dev_period$stop <- lubridate::as_date(NA)
-
-    ef.results <- list(
-      days_to_develop = Ef.days,
-      dev_period = dev_period,
-      ef_table = dat_out_sub,
-      model_specs = model
-    )
-
-    # get dates with NaN values
-    ef_nans <- dat_out[which(is.na(dat_out$ef_vals)), c("dates")]
-    ef_nans <- as.character(ef_nans$dates)
-
-    cli::cli_warn(c(
-      "!" = "Fish developed, but negative temperature values resulted in NaNs after development.",
-      "i" = "Check date(s): {ef_nans}",
-      "i" = "Fish spawn date was: {s.d}"
-    ))
-
-    # NaNs and fish does not hatch
-  } else if (NaN %in% Ef.vals & Ef.days == Inf) {
-    # dont subset data, return all
-    dat_out_sub <- dat_out
-
-    # get development period
-    dev_period <- data.frame(matrix(NA, nrow = 1, ncol = 2))
-    colnames(dev_period) <- c("start", "stop")
-    dev_period$start <- min(dat_out_sub$dates)
-    # dev_period$stop <- max(dat_out_sub$dates)
-    dev_period$stop <- lubridate::as_date(NA)
-
-    ef.results <- list(
-      days_to_develop = Ef.days,
-      dev_period = dev_period,
-      ef_table = dat_out_sub,
-      model_specs = model
-    )
-
-    # get dates with NaN values
-    ef_nans <- dat_out[which(is.na(dat_out$ef_vals)), c("dates")]
-    ef_nans <- as.character(ef_nans$dates)
-
-    cli::cli_warn(c(
-      "!" = "Negative temperatures resulted in NaNs, and fish did not develop.",
-      "i" = "Check date(s): {ef_nans}",
-      "i" = "Fish spawn date was: {s.d}"
-    ))
-
-    # Fish does not hatch
-  } else if (Ef.days == Inf) {
-
-    # dont subset data, return all
-    dat_out_sub <- dat_out
-
-    # get development period
-    dev_period <- data.frame(matrix(NA, nrow = 1, ncol = 2))
-    colnames(dev_period) <- c("start", "stop")
-    dev_period$start <- min(dat_out_sub$dates)
-    # dev_period$stop <- max(dat_out_sub$dates)
-    dev_period$stop <- lubridate::as_date(NA)
-
-    ef.results <- list(
-      days_to_develop = as.numeric(NA),
-      dev_period = dev_period,
-      ef_table = dat_out_sub,
-      model_specs = model
-    )
-
-    cli::cli_inform(c(
-      "!" = "Fish did not accrue enough effective units to develop.",
-      "i" = "Did your fish spawn too close to the end of your data?",
-      "i" = "Spawn date {s.d}."
-    ))
-
-  } else {
-
-    # subset out data to period from spawn to hatch or emergence
-    dat_out_sub <- dat_out[1:(1 + (Ef.days - 1)), ]
-
-    # get development period
-    dev_period <- data.frame(matrix(NA, nrow = 1, ncol = 2))
-    colnames(dev_period) <- c("start", "stop")
-    dev_period$start <- min(dat_out_sub$dates)
-    dev_period$stop <- max(dat_out_sub$dates)
-
-    ef.results <- list(
-      days_to_develop = Ef.days,
-      dev_period = dev_period,
-      ef_table = dat_out_sub,
-      model_specs = model
-    )
-  }
-  return(ef.results)
+ result
 }
