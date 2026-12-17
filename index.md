@@ -125,7 +125,7 @@ phenology:
 sockeye_hatch_mod <- model_select(
   author = "Beacham and Murray 1990", 
   species = "sockeye", 
-  model = 2, 
+  model_id = 2, 
   development_type = "hatch"
   )
 ```
@@ -206,10 +206,7 @@ This project is licensed under the GNU General Public License,
 ## USDA Disclaimer
 
 **hatchR** project code is provided on an “as is” basis and the user
-assumes responsibility for its use. USDA Forest Service has relinquished
-control of the information and no longer has responsibility to protect
-the integrity , confidentiality, or availability of the information. Any
-reference to specific commercial products, processes, or services by
-service mark, trademark, manufacturer, or otherwise, does not constitute
-or imply their endorsement, recommendation or favoring by USDA Forest
-Service.
+assumes responsibility for its use. Any reference to specific commercial
+products, processes, or services by service mark, trademark,
+manufacturer, or otherwise, does not constitute or imply their
+endorsement, recommendation, or favoring by USDA Forest Service.

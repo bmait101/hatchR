@@ -318,7 +318,7 @@ tail(fish_dates_all)
 #> [1] "2014-09-25" "2014-09-26" "2014-09-26" "2014-09-26" "2014-09-28"
 #> [6] "2014-09-28"
 
-# remember these all need to be in a character string for predict_phenology()!
+# remember these can be character strings or Dates.
 fish_dates_str <- format(fish_dates_all, "%Y-%m-%d")
 ```
 

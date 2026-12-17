@@ -130,14 +130,14 @@ either “hatch” or “emerge”.
 sockeye_hatch_mod <- model_select(
   author = "Beacham and Murray 1990",
   species = "sockeye",
-  model = 2,
+  model_id = 2,
   development_type = "hatch"
 )
 
 sockeye_emerge_mod <- model_select(
   author = "Beacham and Murray 1990",
   species = "sockeye",
-  model = 2,
+  model_id = 2,
   development_type = "emerge"
 )
 ```
@@ -179,10 +179,9 @@ WI_hatch <- predict_phenology(
 )
 ```
 
-> Note the warning message that appears when you run this code for
-> `woody_island`. It reveals that while the fish developed, negative
-> temperature values resulted in `NaN`s after development. More on this
-> in the Negative Temperature section.
+> hatchR only checks temperatures between spawning and development.
+> `woody_island` contains a −9.9 °C value on 1991-08-12, after these
+> fish hatched, so no warning appears here.
 
 Next, look inside the returned object to see days to hatch and
 development period (more on this in the [Understanding your
@@ -300,8 +299,8 @@ plot_phenology(WI_hatch, labels = FALSE)
 
 Occasionally, temperature data sets will have a few negative values or
 values very close to 0. Negative numbers below a certain threshold will
-output “not a number” (`NaN`) effective values because they are
-undefined in the model expression and will break the function.
+produce `NaN` effective values. If this happens during development,
+`hatchR` warns and lists the dates, and `days_to_develop` is `NA`.
 Similarly, even negative values above that threshold will produce very
 small effective values. Because these values are so small, we allow the
 model to accumulate them even though development below 0 is biologically
@@ -322,7 +321,6 @@ x
 #> [31] 10.0 10.5 11.0 11.5 12.0 12.5 13.0 13.5 14.0 14.5 15.0
 
 # get effective values for those temperatures
-# You can see the NaN warning that shows up in our past applications
 demo_ef_vals <- eval(parse(text = sockeye_hatch_mod$expression))
 demo_ef_vals
 #>  [1]         NaN         NaN         NaN         NaN         NaN         NaN

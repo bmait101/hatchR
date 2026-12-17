@@ -353,14 +353,14 @@ data to hatch and emerge.
 bull_hatch_mod <- model_select(
   author = "Austin et al. 2019",
   species = "bull trout",
-  model = "MM",
+  model_id = "MM",
   development_type = "hatch" # note we are using hatch model here
 )
 
 bull_emerge_mod <- model_select(
   author = "Austin et al. 2019",
   species = "bull trout",
-  model = "MM",
+  model_id = "MM",
   development_type = "emerge" # note we are using emerge model here
 )
 
@@ -377,11 +377,11 @@ hatch_2015 <- dates_2015 |> purrr::map(
 )
 ```
 
-See how we receive 2 separate warning messages saying: “Fish did not
-accrue enough effective units to develop. Did your fish spawn too close
-to the end of your data? Spawn date is \_\_\_\_\_”. It tells us the
-spawn date we used so we can reference which date isn’t working if we
-use an string of multiple dates to predict over.
+See how we receive 2 separate messages saying: “Fish did not accrue
+enough effective units to develop. Did your fish spawn too close to the
+end of your data? Spawn date 2015-09-15; data end 2015-11-30.”. It tells
+us the spawn date we used so we can reference which date isn’t working
+if we use an string of multiple dates to predict over.
 
 If fish aren’t hatching they definitely are not going to emerge, so we
 won’t use 2015.
@@ -426,7 +426,7 @@ for (mod in c("hatch", "emerge")) { # loop for hatch and emerge
   dev_mod <- model_select(
     author = "Austin et al. 2019",
     species = "bull trout",
-    model = "MM",
+    model_id = "MM",
     development_type = mod
   )
 

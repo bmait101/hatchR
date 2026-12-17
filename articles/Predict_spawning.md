@@ -34,11 +34,12 @@ used in the same fashion.
 ``` r
 
 #select bull trout emergence model
-bt_emerge_mod <- model_select(author = "Austin et al. 2019",
-                                      species = "bull trout",
-                                      model = "MM",
-                                      development_type = "emerge"
-                              )
+bt_emerge_mod <- model_select(
+  author = "Austin et al. 2019",
+  species = "bull trout",
+  model_id = "MM",
+  development_type = "emerge"
+)
 ```
 
 ### Predict spawning
@@ -50,12 +51,13 @@ timing assuming we observed fish emerging March 21, 2015.
 ``` r
 
 #predict spawn timing using "2015-03-21" emergence date
-bt_spawn <- predict_spawn(data = crooked_river,
-              dates = date,
-              temperature = temp_c,
-              develop.date = "2015-03-21",
-              model = bt_emerge_mod
-              )
+bt_spawn <- predict_spawn(
+  data = crooked_river,
+  dates = date,
+  temperature = temp_c,
+  develop.date = "2015-03-21",
+  model = bt_emerge_mod
+)
 ```
 
 The outputted object has the exact same structure as a
@@ -66,6 +68,9 @@ output. They include the slots:
 
 - `dev_period`: a 1x2 dataframe where `start`= predicted spawn time and
   `stop`=empirical developmental event used for prediction in the model.
+
+> Note `days_to_develop` and `dev_period$start` are `NA` when there
+> isn’t enough data before develop.date
 
 - `ef_table`: a n x 5 tibble where n is the number of days from spawn to
   development. *Note that the table is ordered from the development date

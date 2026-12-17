@@ -325,7 +325,7 @@ bt_hatch <- model_select(
   development_type = "hatch",
   author = "Austin et al. 2019",
   species = "bull trout",
-  model = "MM"
+  model_id = "MM"
 )
 ```
 
