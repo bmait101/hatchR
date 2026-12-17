@@ -114,7 +114,7 @@ plot_check_temp(
     ) 
 ```
 
-<img src="man/figures/README-unnamed-chunk-5-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-5-1.png" alt="" width="100%" />
 
 Next, select hatch and emerge models we want to use to predict
 phenology:
@@ -160,7 +160,7 @@ Finally, we can visualize the predicted phenology using
 plot_phenology(WI_hatch)
 ```
 
-<img src="man/figures/README-unnamed-chunk-9-1.png" width="100%" />
+<img src="man/figures/README-unnamed-chunk-9-1.png" alt="" width="100%" />
 
 ## Imported Packages
 
