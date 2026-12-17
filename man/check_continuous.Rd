@@ -2,23 +2,43 @@
 % Please edit documentation in R/check_continuous.R
 \name{check_continuous}
 \alias{check_continuous}
-\title{Check if the dates in a data frame are continuous.}
+\title{Check that temperature data are continuous and complete}
 \usage{
-check_continuous(data, dates)
+check_continuous(data, dates, temperature = NULL)
 }
 \arguments{
 \item{data}{A data.frame, or data frame extension (e.g. a tibble).}
 
-\item{dates}{Column representing the date of the temperature measurements.}
+\item{dates}{Column representing the date of the temperature measurements.
+Must be of class date or date-time.}
+
+\item{temperature}{Optional column of temperature values. If supplied,
+days with missing (\code{NA}) temperatures are also reported.}
 }
 \value{
-A message indicating if the dates are continuous or if there are breaks. If
-there are breaks, a vector of row numbers where the breaks occur is returned.
+Called mainly for its messages: a warning for each kind of problem found,
+listing the affected dates, or a message that no problems were found.
+Invisibly returns a list with elements \code{missing_dates}, \code{duplicated_dates}
+and \code{na_temperature_dates} (each a \code{Date} vector, empty if there are no
+problems of that kind) and \code{n_na_dates} (the number of rows with a missing
+date).
 }
 \description{
-Check if the dates in a data frame are continuous.
+Checks a daily temperature series for the problems that stop
+\code{\link[=predict_phenology]{predict_phenology()}} and \code{\link[=predict_spawn]{predict_spawn()}} from working: missing days,
+repeated days (more than one row per day), missing dates and, if
+\code{temperature} is given, missing temperature values. The data do not need
+to be sorted.
 }
 \examples{
 library(hatchR)
 check_continuous(crooked_river, date)
+
+# remove two days to see the warning
+gaps <- check_continuous(crooked_river[-c(5, 6), ], date, temp_c)
+gaps$missing_dates
+}
+\seealso{
+\code{\link[=plot_check_temp]{plot_check_temp()}} to see gaps on a plot, and
+\code{vignette("Missing_data", package = "hatchR")} for ways to handle them.
 }

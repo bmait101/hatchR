@@ -56,7 +56,7 @@ library(hatchR)
 # get emergence mod for bull trout
 bull_trout_emerge_mod <- model_select(author = "Austin et al. 2019",
                                       species = "bull trout",
-                                      model = "MM",
+                                      model_id = "MM",
                                       development_type = "emerge"
 )
 

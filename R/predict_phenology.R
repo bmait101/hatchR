@@ -117,6 +117,17 @@ predict_phenology <- function(data, dates, temperature, spawn.date, model) {
   # 4. Warnings and messages --------------------------------------------------
   na_dates <- ef_table$dates[is.na(ef_table$temperature)]
   nan_dates <- ef_table$dates[is.nan(ef_table$ef_vals) & !is.na(ef_table$temperature)]
+  skipped <- find_date_gaps(ef_table$dates)$missing_dates
+
+  if (length(skipped) > 0) {
+    shown <- cli::cli_vec(as.character(skipped), list("vec-trunc" = 10))
+    cli::cli_warn(c(
+      "!" = "{length(skipped)} day{?s} {?is/are} missing from the data during development.",
+      "i" = "Missing days add no development, so the predicted date is later than it should be.",
+      "i" = "Missing: {shown}",
+      "i" = "Fill the gaps first; see {.code vignette(\"Missing_data\", package = \"hatchR\")}."
+    ))
+  }
 
   if (length(na_dates) > 0) {
     cli::cli_warn(c(

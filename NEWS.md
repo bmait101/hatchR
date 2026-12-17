@@ -12,6 +12,16 @@
 * `dev_period$stop` (`predict_phenology()`) and `dev_period$start`
   (`predict_spawn()`) are `NA` when development isn't reached, and
   `days_to_develop` is `NA` rather than `Inf`.
+* `check_continuous()` now reports missing days (as dates, not row numbers),
+  repeated days and, with the new `temperature` argument, missing temperature
+  values. It works on unsorted data and invisibly returns the problem dates
+  (#63).
+* `plot_check_temp()` marks days with missing data with red ticks and breaks
+  the line across them (#70).
+* `predict_phenology()` and `predict_spawn()` warn when days are missing from
+  the data during development (#63).
+* New article, "Missing data", on finding and filling gaps in temperature
+  records (#63, #70).
 
 # hatchR 1.0.1
 

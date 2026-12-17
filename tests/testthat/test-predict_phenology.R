@@ -49,3 +49,15 @@ test_that("errors work", {
     data = woody_island, dates = date, temperature = temp_c,
     spawn.date = as.Date("1990-08-18"), model = m))
 })
+
+test_that("missing days during development are reported", {
+  m <- model_select("Beacham and Murray 1990", "sockeye", 2, "hatch")
+  expect_warning(
+    predict_phenology(woody_island[-(20:29), ], date, temp_c, "1990-08-18", m),
+    "10 days are missing"
+  )
+  # a gap after development is not reported
+  expect_no_warning(
+    predict_phenology(woody_island[-(200:209), ], date, temp_c, "1990-08-18", m)
+  )
+})
