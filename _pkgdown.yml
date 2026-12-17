@@ -18,6 +18,7 @@ articles:
     - Predict_phenology_advanced
     - Predict_phenology_nested
     - Advanced_plotting
+    - Missing_data
 
   - title: "Shiny App"
     navbar: "Shiny App"

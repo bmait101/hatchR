@@ -27,6 +27,11 @@ temperature values. The function takes a data frame with dates and
 temperature values, and plots the temperature values over time. The
 function also allows users to specify the visual thresholds for minimum and maximum temperature
 values to be plotted.
+
+Days with no data, and days with missing temperature values, are marked
+with red ticks along the bottom of the plot, and the line is broken where
+at least one full day is missing. Use \code{\link[=check_continuous]{check_continuous()}} to list those
+dates.
 }
 \examples{
 library(hatchR)

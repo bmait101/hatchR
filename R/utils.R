@@ -53,3 +53,29 @@ eval_ef <- function(expr_text, x, S = NULL, call = rlang::caller_env()) {
   if (length(unknown)) cli::cli_abort("Model expression uses unknown variable{?s}: {.val {unknown}}.", call = call)
   suppressWarnings(eval(ef, vars, baseenv()))
 }
+
+# Find problems in a daily (or sub-daily) temperature series.
+# Returns a list of Date vectors plus a count of NA dates.
+find_date_gaps <- function(dates, temperature = NULL) {
+  day <- lubridate::as_date(dates)
+  ok <- !is.na(day)
+  days <- sort(unique(day[ok]))
+
+  missing_dates <- lubridate::as_date(character())
+  if (length(days) > 1) {
+    full <- seq(min(days), max(days), by = "day")
+    missing_dates <- full[!full %in% days]
+  }
+
+  na_temperature_dates <- lubridate::as_date(character())
+  if (!is.null(temperature)) {
+    na_temperature_dates <- sort(unique(day[ok & is.na(temperature)]))
+  }
+
+  list(
+    missing_dates = missing_dates,
+    duplicated_dates = sort(unique(day[ok][duplicated(day[ok])])),
+    na_temperature_dates = na_temperature_dates,
+    n_na_dates = sum(!ok)
+  )
+}

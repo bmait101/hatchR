@@ -338,11 +338,11 @@ plot_check_temp(data = fake_data_sum,
 
 At present, **hatchR** only uses continuous data. Therefore, your data is expected to be continuous and complete.
 
-You can check whether your data is complete and continuous using the `check_continuous()` function. This function will return a message if the data is or is not continuous or complete. Below, the calls return all clear:
+You can check whether your data is complete and continuous using the `check_continuous()` function. It reports missing days, days with more than one row and, if you give it the `temperature` column, days with missing temperature values. Below, the calls return all clear:
 
 ```{r, warning=TRUE, message=TRUE}
-check_continuous(data = crooked_river, dates = date)
-check_continuous(data = woody_island, dates = date)
+check_continuous(data = crooked_river, dates = date, temperature = temp_c)
+check_continuous(data = woody_island, dates = date, temperature = temp_c)
 ```
 
 But if you had breaks in your data:
@@ -351,9 +351,9 @@ But if you had breaks in your data:
 check_continuous(data = crooked_river[-5,], dates = date)
 ```
 
-You'll get a note providing the row index where breaks are found for inspection.
+You'll get a warning listing the missing dates. `check_continuous()` also returns them invisibly, so you can save them with `gaps <- check_continuous(...)` and look at `gaps$missing_dates`. `plot_check_temp()` marks the same days with red ticks along the bottom of the plot.
 
-If you have days of missing data, you could impute them using rolling means or other approaches.
+If you have days of missing data, see the [Missing data](https://bmait101.github.io/hatchR/articles/Missing_data.html) article for ways to fill them.
 
 
 ## Species-specific model parameters {#species-params}

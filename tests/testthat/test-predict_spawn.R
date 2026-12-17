@@ -20,3 +20,13 @@ test_that("predict spawn works", {
   expect_equal(ncol(p$dev_period), 2)
 })
 
+
+test_that("missing days before develop.date are reported", {
+  m <- model_select("Austin et al. 2019", "bull trout", "MM", "emerge")
+  cr <- crooked_river[!(crooked_river$date >= as.POSIXct("2015-01-01", tz = "UTC") &
+    crooked_river$date <= as.POSIXct("2015-01-05", tz = "UTC")), ]
+  expect_warning(
+    predict_spawn(cr, date, temp_c, "2015-03-21", m),
+    "5 days are missing"
+  )
+})

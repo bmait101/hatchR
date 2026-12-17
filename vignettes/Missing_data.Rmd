@@ -1,0 +1,198 @@
+---
+title: "Missing data"
+author: "Bryan M. Maitland, Morgan Sparks"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Missing data}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  warning = FALSE,
+  message = FALSE,
+  echo = TRUE,
+  fig.align = 'center',
+  fig.width = 6
+)
+options(tibble.print_min = 5, tibble.print_max = 5)
+```
+
+```{r setup}
+library(hatchR)
+library(dplyr)
+library(lubridate)
+library(ggplot2)
+```
+
+# Introduction
+
+Temperature records often have gaps: a logger is lost or buried, a battery dies, or a sensor is pulled out of the water and its readings are thrown away. **hatchR** needs one mean temperature for every day of development, because each day adds a little to the cumulative effective value. A missing day adds nothing, so a prediction made across a gap comes out too late (or, for `predict_spawn()`, too early).
+
+**hatchR** does not fill gaps for you. How to fill a gap, or whether to fill it at all, depends on how long it is, when it happens and what other data you have, and that is a decision for you rather than for the package. What **hatchR** does is make gaps hard to miss:
+
+* `check_continuous()` lists missing days, repeated days and missing temperatures.
+* `plot_check_temp()` marks missing days with red ticks and breaks the line across them.
+* `predict_phenology()` and `predict_spawn()` warn when days are missing during development, and stop if a temperature is `NA`.
+
+This article shows how to find gaps and one simple way to fill short ones.
+
+# An example with gaps
+
+We'll make a copy of the `crooked_river` data with three problems: 5 missing days in October, 20 missing days in January, and 3 days in November where the logger recorded `NA`.
+
+```{r}
+cr_gaps <- crooked_river |>
+  mutate(date = as_date(date)) |>
+  filter(
+    !between(date, ymd("2014-10-10"), ymd("2014-10-14")),
+    !between(date, ymd("2015-01-05"), ymd("2015-01-24"))
+  ) |>
+  mutate(temp_c = if_else(
+    between(date, ymd("2014-11-20"), ymd("2014-11-22")), NA_real_, temp_c
+  ))
+```
+
+# Finding gaps
+
+`check_continuous()` reports each kind of problem. Give it the `temperature` column too, so it can find `NA` values:
+
+```{r, warning=TRUE, message=TRUE}
+gaps <- check_continuous(cr_gaps, dates = date, temperature = temp_c)
+```
+
+It also returns the dates invisibly, so you can save them and use them later:
+
+```{r}
+gaps$missing_dates
+gaps$na_temperature_dates
+```
+
+`plot_check_temp()` shows the same days as red ticks along the bottom of the plot:
+
+```{r}
+plot_check_temp(
+  data = cr_gaps |> filter(date >= ymd("2014-09-01"), date <= ymd("2015-04-30")),
+  dates = date,
+  temperature = temp_c
+)
+```
+
+# What happens if you predict across a gap
+
+Let's predict bull trout emergence for fish spawned on 15 September 2014, first with the complete data and then with the gappy copy.
+
+```{r}
+bt_emerge <- model_select(
+  author = "Austin et al. 2019",
+  species = "bull trout",
+  model_id = "MM",
+  development_type = "emerge"
+)
+
+complete <- predict_phenology(
+  data = crooked_river,
+  dates = date,
+  temperature = temp_c,
+  spawn.date = "2014-09-15",
+  model = bt_emerge
+)
+complete$dev_period
+```
+
+```{r, warning=TRUE}
+with_gaps <- predict_phenology(
+  data = cr_gaps,
+  dates = date,
+  temperature = temp_c,
+  spawn.date = "2014-09-15",
+  model = bt_emerge
+)
+with_gaps$dev_period
+```
+
+The missing days produce a warning, and the `NA` temperatures stop the calculation: there's no way to know how much development happened on those days, so **hatchR** doesn't guess. The fish "never" emerge.
+
+# Filling short gaps
+
+For gaps of a few days, straight-line (linear) interpolation between the readings on either side is usually reasonable, because water temperature changes slowly from day to day. Base R's `approx()` does this. First we add a row for every day in the record, then fill the missing temperatures:
+
+```{r}
+all_days <- tibble(date = seq(min(cr_gaps$date), max(cr_gaps$date), by = "day"))
+
+cr_filled <- all_days |>
+  left_join(cr_gaps, by = "date") |>
+  mutate(
+    filled = is.na(temp_c),
+    temp_c = approx(date, temp_c, xout = date)$y
+  )
+
+cr_filled |> filter(filled)
+```
+
+Keeping a `filled` column makes it easy to show which values are estimates:
+
+```{r}
+cr_filled |>
+  filter(date >= ymd("2014-09-01"), date <= ymd("2015-04-30")) |>
+  ggplot(aes(x = date, y = temp_c)) +
+  geom_line() +
+  geom_point(data = \(d) filter(d, filled), color = "red", size = 1) +
+  labs(x = "Date", y = "Temperature", caption = "Red points: interpolated values") +
+  theme_classic()
+```
+
+Now the data pass `check_continuous()` and the prediction runs:
+
+```{r, warning=TRUE, message=TRUE}
+check_continuous(cr_filled, dates = date, temperature = temp_c)
+
+filled <- predict_phenology(
+  data = cr_filled,
+  dates = date,
+  temperature = temp_c,
+  spawn.date = "2014-09-15",
+  model = bt_emerge
+)
+```
+
+```{r}
+tibble(
+  data = c("complete", "gaps filled"),
+  emergence = as_date(c(complete$dev_period$stop, filled$dev_period$stop)),
+  days_to_develop = c(complete$days_to_develop, filled$days_to_develop)
+)
+```
+
+Here the filled data give nearly the same answer as the complete data. That won't always be true. Look at the 20-day January gap in the plot above: the straight line hides the day-to-day ups and downs in the real record. It works here only because midwinter temperatures are low and steady, so those days add little development either way. A gap that long in spring or fall would shift the prediction more.
+
+# Longer gaps
+
+Don't draw a straight line across weeks or months of missing data; it hides real warming and cooling. Some options:
+
+* **A nearby logger.** If another site in the same stream or a neighboring one has data for the gap, fit a regression between the two sites on the days both have data and use it to predict the missing days.
+* **Other years at the same site.** The average temperature for that time of year can stand in for a gap, though it will miss unusually warm or cold years.
+* **Regional stream temperature models.** Modeled daily temperatures can fill gaps where no other measurements exist.
+* **Avoid the gap.** If you are predicting for many spawn dates, choose dates whose development period ends before the gap, or report the affected dates as unknown.
+
+Whatever you choose, keep track of which values are estimates and say so when you report results.
+
+# Other tools
+
+Several R packages offer more ways to visualize and fill gaps in time series. For example, **imputeTS** can plot where data are missing and offers many interpolation methods, and **slider** makes rolling means easy:
+
+```{r, eval = FALSE}
+# install.packages(c("imputeTS", "slider"))
+
+# where are the gaps?
+imputeTS::ggplot_na_distribution(cr_filled$temp_c)
+
+# spline interpolation instead of a straight line
+imputeTS::na_interpolation(temps_with_na, option = "spline")
+
+# 7-day centered rolling mean, ignoring missing values
+slider::slide_dbl(temps_with_na, mean, na.rm = TRUE, .before = 3, .after = 3)
+```
