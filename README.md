@@ -123,7 +123,7 @@ phenology:
 sockeye_hatch_mod <- model_select(
   author = "Beacham and Murray 1990", 
   species = "sockeye", 
-  model = 2, 
+  model_id = 2, 
   development_type = "hatch"
   )
 ```
